@@ -46,6 +46,7 @@ import AdminNotices from './pages/Admin/Notices'
 import AdminDiscussionModeration from './pages/Admin/DiscussionModeration'
 import AdminPaymentReconciliation from './pages/Admin/PaymentReconciliation'
 import AdminAuditLogs from './pages/Admin/AuditLogs'
+import ManagePendingSignups from './pages/Admin/ManagePendingSignups'
 import FacultyActivity from './pages/Faculty/Activity'
 import AlumniDiscussion from './pages/Alumni/Discussion'
 import AlumniDirectory from './pages/Alumni/Directory'
@@ -55,6 +56,7 @@ import Donate from './pages/Donate'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import { getStoredUser, getStoredToken, clearAuth } from './services/auth'
+import FacultyAccounts from './pages/Admin/FacultyAccounts';
 
 interface User {
   id: string
@@ -175,6 +177,7 @@ function App() {
             <Route path="/admin/dashboard" element={isAdmin ? <AdminDashboard /> : <Navigate to="/login" />} />
             <Route path="/admin/add-faculty" element={isAdmin ? <AddFaculty /> : <Navigate to="/login" />} />
             <Route path="/admin/add-alumni" element={isAdmin ? <AddAlumni /> : <Navigate to="/login" />} />
+            <Route path="/admin/pending-signups" element={isAdmin ? <ManagePendingSignups /> : <Navigate to="/login" />} />
             <Route path="/admin/alumni/edit/:userId" element={isAdmin ? <EditAlumni /> : <Navigate to="/login" />} />
             <Route path="/admin/student-upload" element={isAdmin ? <StudentDataUpload /> : <Navigate to="/login" />} />
             <Route path="/admin/alumni" element={isAdmin ? <AlumniAccounts /> : <Navigate to="/login" />} />
@@ -203,7 +206,7 @@ function App() {
             <Route path="/discussion" element={isAuthenticated && user?.role === 'alumni' ? <AlumniDiscussion /> : <Navigate to="/login" />} />
             <Route path="/alumni/discussion" element={isAuthenticated && user?.role === 'alumni' ? <AlumniDiscussion /> : <Navigate to="/login" />} />
             <Route path="/student/events/proposalstatus" element={isAuthenticated && user?.role === 'student' ? <StudentEventProposalStatus /> : <Navigate to="/login" />} />
-            
+            <Route path="/admin/faculty" element={<FacultyAccounts />} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
         </main>

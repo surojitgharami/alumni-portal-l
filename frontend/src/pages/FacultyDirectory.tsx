@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Search, Mail, Building2, Loader2, Phone, GraduationCap, Filter, X, User } from 'lucide-react'
+import { Search, Mail, Building2, Loader2, Phone, Briefcase, Share2, ChevronDown } from 'lucide-react'
 import api from '../services/api'
 
 interface Faculty {
@@ -18,16 +18,45 @@ interface Faculty {
   designation?: string
 }
 
+const PRIMARY_COLOR = "#0F4C81"
+const BG_COLOR = "#F5F7FA"
+
+// Gender-based avatar generator (Reused from Alumni for consistency)
+const getGenderBasedAvatar = (name: string) => {
+  const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
+  
+  // Simple heuristic for demo purposes - in production, backend usually provides gender
+  const femaleNames = ['sarah', 'elena', 'priya', 'emily', 'sophia', 'jessica', 'maria', 'anna', 'lisa', 'rachel', 'neha', 'pooja']
+  const isFemale = femaleNames.some(fn => name.toLowerCase().includes(fn))
+  
+  return {
+    initials,
+    bgGradient: isFemale 
+      ? 'from-pink-500 to-rose-600' 
+      : 'from-blue-600 to-blue-800',
+  }
+}
+
 export default function Faculty() {
-  const [faculty, setFaculty] = useState<Faculty[]>([])
+  const [allFaculty, setAllFaculty] = useState<Faculty[]>([])
+  const [displayedFaculty, setDisplayedFaculty] = useState<Faculty[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [search, setSearch] = useState('')
   const [department, setDepartment] = useState('')
   const [departments, setDepartments] = useState<string[]>([])
+  const [displayCount, setDisplayCount] = useState(8)
+
+  const ITEMS_PER_PAGE = 8
 
   useEffect(() => {
     fetchFaculty()
   }, [search, department])
+
+  useEffect(() => {
+    setDisplayCount(8)
+    setDisplayedFaculty(allFaculty.slice(0, 8))
+  }, [allFaculty])
 
   useEffect(() => {
     getDepartments()
@@ -52,195 +81,222 @@ export default function Faculty() {
       const params = new URLSearchParams()
       if (search) params.append('search', search)
       if (department) params.append('department', department)
-
+      
+      // Fetch all matching records to handle client-side "Load More"
       const response = await api.get(`/api/faculty?${params}`)
-      setFaculty(response.data)
+      setAllFaculty(response.data)
+      setDisplayCount(8)
     } catch (err) {
       console.error('Error fetching faculty:', err)
-      setFaculty([])
+      setAllFaculty([])
     } finally {
       setLoading(false)
     }
   }
 
-  const clearFilters = () => {
-    setSearch('')
-    setDepartment('')
+  const loadMore = async () => {
+    setLoadingMore(true)
+    await new Promise(resolve => setTimeout(resolve, 300))
+    const newCount = displayCount + ITEMS_PER_PAGE
+    setDisplayCount(newCount)
+    setDisplayedFaculty(allFaculty.slice(0, newCount))
+    setLoadingMore(false)
   }
 
+  const hasMore = displayCount < allFaculty.length
+
   return (
-    <div className="min-h-screen bg-sky-50 font-sans">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="min-h-screen" style={{ backgroundColor: BG_COLOR }}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
         {/* Header Section */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
-          <div>
-            <h1 className="text-4xl font-extrabold text-slate-900 mb-2">Faculty Directory</h1>
-            <p className="text-lg text-slate-500">Connect with our dedicated professors and mentors.</p>
-          </div>
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">Faculty Directory</h1>
+          <p className="mt-2 text-gray-600">Connect with our dedicated professors, mentors, and academic staff.</p>
         </div>
 
-        {/* Search & Filter Bar */}
-        <div className="bg-white p-2 rounded-2xl shadow-xl shadow-sky-100/50 border border-sky-100 mb-10 sticky top-24 z-30">
-          <div className="flex flex-col md:flex-row gap-2">
+        {/* Filter Component */}
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             
             {/* Search Input */}
-            <div className="relative flex-grow group">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <Search className="h-5 w-5 text-slate-400 group-focus-within:text-sky-500 transition-colors" />
+            <div className="md:col-span-8 relative">
+              <label className="block text-xs font-medium text-gray-500 mb-1 ml-1">Search Faculty</label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Search className="h-5 w-5 text-gray-400" />
+                </div>
+                <input
+                  type="text"
+                  placeholder="Search by name or skills..."
+                  className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg leading-5 bg-gray-50 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:border-transparent sm:text-sm transition duration-150 ease-in-out"
+                  style={{ '--tw-ring-color': PRIMARY_COLOR } as any}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
               </div>
-              <input
-                type="text"
-                placeholder="Search faculty by name..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="block w-full pl-11 pr-4 py-3 bg-slate-50 border-transparent rounded-xl text-slate-900 placeholder-slate-400 focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-100 transition-all outline-none font-medium"
-              />
             </div>
 
-            {/* Department Filter */}
-            <div className="relative min-w-[200px]">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Filter className="h-4 w-4 text-slate-500" />
+            {/* Department Dropdown */}
+            <div className="md:col-span-4 relative">
+              <label className="block text-xs font-medium text-gray-500 mb-1 ml-1">Department</label>
+              <div className="relative">
+                <select
+                  className="block w-full pl-3 pr-10 py-2.5 border border-gray-300 rounded-lg leading-5 bg-gray-50 focus:outline-none focus:ring-1 sm:text-sm appearance-none cursor-pointer"
+                  style={{ '--tw-ring-color': PRIMARY_COLOR } as any}
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                >
+                  <option value="">All Departments</option>
+                  {departments.map((dept) => (
+                    <option key={dept} value={dept}>
+                      {dept}
+                    </option>
+                  ))}
+                </select>
+                <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                  <ChevronDown className="h-4 w-4 text-gray-400" />
+                </div>
               </div>
-              <select
-                value={department}
-                onChange={(e) => setDepartment(e.target.value)}
-                className="block w-full pl-10 pr-8 py-3 bg-white border border-slate-200 rounded-xl text-slate-700 font-medium focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none appearance-none cursor-pointer hover:bg-slate-50 transition-colors"
-              >
-                <option value="">All Departments</option>
-                {departments.map((dept) => (
-                  <option key={dept} value={dept}>{dept}</option>
-                ))}
-              </select>
             </div>
-
-            {/* Clear Button */}
-            {(search || department) && (
-              <button 
-                onClick={clearFilters}
-                className="p-3 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors"
-                title="Clear Filters"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            )}
           </div>
         </div>
 
         {/* Faculty Grid */}
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-10 h-10 animate-spin text-sky-500" />
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="w-8 h-8 animate-spin" style={{ color: PRIMARY_COLOR }} />
           </div>
-        ) : faculty.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {faculty.map((prof) => (
-              <div 
-                key={prof.id} 
-                className="group bg-white rounded-[2rem] shadow-sm hover:shadow-xl hover:shadow-sky-100 border border-slate-100 hover:border-sky-200 transition-all duration-300 transform hover:-translate-y-1 overflow-hidden flex flex-col"
-              >
-                {/* Header Decoration */}
-                <div className="h-24 bg-gradient-to-r from-sky-400 to-blue-500 relative">
-                  <div className="absolute bottom-0 left-0 w-full h-1/2 bg-gradient-to-t from-black/10 to-transparent"></div>
-                </div>
+        ) : displayedFaculty.length > 0 ? (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {displayedFaculty.map((prof) => {
+                const avatar = getGenderBasedAvatar(prof.name)
+                // Determine designation to show
+                const displayDesignation = prof.designation || prof.professional?.designation || 'Faculty Member'
 
-                <div className="px-6 pb-6 -mt-12 flex-1 flex flex-col items-center">
-                  {/* Avatar */}
-                  <div className="relative mb-4">
-                    <div className="w-24 h-24 rounded-full border-4 border-white shadow-md overflow-hidden bg-slate-100 flex items-center justify-center text-slate-400">
-                      {prof.profile_photo_url ? (
-                        <img 
-                          src={prof.profile_photo_url} 
-                          alt={prof.name} 
-                          className="w-full h-full object-cover" 
-                        />
-                      ) : (
-                        <User className="w-12 h-12" />
+                return (
+                  <div key={prof.id} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl transition-all duration-300 group">
+                    <div className="p-6 flex flex-col items-center text-center relative">
+                      {/* Background Pattern */}
+                      <div className="absolute top-0 left-0 w-full h-24 opacity-5 group-hover:opacity-10 transition-opacity" style={{ backgroundColor: PRIMARY_COLOR }}></div>
+                      
+                      {/* Profile Image */}
+                      <div className="relative mb-4">
+                        {prof.profile_photo_url ? (
+                          <img 
+                            src={prof.profile_photo_url} 
+                            alt={prof.name} 
+                            className="w-28 h-28 rounded-full object-cover border-4 border-white shadow-md group-hover:scale-105 transition-transform duration-300" 
+                          />
+                        ) : (
+                          <div className={`w-28 h-28 rounded-full flex items-center justify-center text-white font-bold text-3xl border-4 border-white shadow-md group-hover:scale-105 transition-transform duration-300 bg-gradient-to-br ${avatar.bgGradient}`}>
+                            {avatar.initials}
+                          </div>
+                        )}
+                        <div className="absolute bottom-1 right-1 bg-white p-1.5 rounded-full shadow-sm border border-gray-100">
+                          <Building2 size={14} className="text-gray-500" />
+                        </div>
+                      </div>
+
+                      {/* Name & Role */}
+                      <h3 className="text-xl font-bold text-gray-900 mb-1">{prof.name}</h3>
+                      <p className="font-medium text-sm mb-4" style={{ color: PRIMARY_COLOR }}>
+                        {displayDesignation}
+                      </p>
+
+                      {/* Details Grid */}
+                      <div className="w-full grid grid-cols-2 gap-3 text-sm mb-6">
+                        <div className="bg-gray-50 p-2 rounded-lg col-span-2">
+                          <p className="text-xs text-gray-500 uppercase tracking-wide">Department</p>
+                          <p className="font-semibold text-gray-800">{prof.department}</p>
+                        </div>
+                      </div>
+
+                      {/* Skills (if available) */}
+                      {prof.professional?.skills && prof.professional.skills.length > 0 && (
+                        <div className="w-full mb-6">
+                          <div className="flex flex-wrap gap-2 justify-center">
+                            {prof.professional.skills.slice(0, 3).map((skill, idx) => (
+                              <span key={idx} className="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs">
+                                {skill}
+                              </span>
+                            ))}
+                            {prof.professional.skills.length > 3 && (
+                              <span className="px-2 py-1 bg-gray-100 text-gray-600 rounded-full text-xs">
+                                +{prof.professional.skills.length - 3}
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       )}
-                    </div>
-                  </div>
 
-                  {/* Info */}
-                  <div className="text-center w-full mb-6">
-                    <h3 className="text-xl font-bold text-slate-900 mb-1 group-hover:text-sky-600 transition-colors">
-                      {prof.name}
-                    </h3>
-                    <p className="text-sm font-medium text-slate-500 mb-2">
-                      {prof.designation || prof.professional?.designation || 'Faculty Member'}
-                    </p>
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-sky-50 text-sky-700 text-xs font-bold rounded-full border border-sky-100">
-                      <Building2 className="w-3 h-3" />
-                      {prof.department}
-                    </span>
-                  </div>
-
-                  {/* Skills / Expertise */}
-                  {prof.professional?.skills && prof.professional.skills.length > 0 && (
-                    <div className="w-full mb-6 text-center">
-                      <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Expertise</p>
-                      <div className="flex flex-wrap justify-center gap-2">
-                        {prof.professional.skills.slice(0, 3).map((skill, idx) => (
-                          <span key={idx} className="px-2 py-1 bg-slate-50 text-slate-600 rounded-md text-xs border border-slate-100">
-                            {skill}
-                          </span>
-                        ))}
-                        {prof.professional.skills.length > 3 && (
-                          <span className="px-2 py-1 bg-slate-50 text-slate-400 rounded-md text-xs">
-                            +{prof.professional.skills.length - 3}
-                          </span>
+                      {/* Action Buttons */}
+                      <div className="flex gap-3 w-full mt-auto">
+                        {prof.email ? (
+                          <a 
+                            href={`mailto:${prof.email}`}
+                            className="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors"
+                          >
+                            <Mail size={16} />
+                            <span className="text-sm font-medium">Email</span>
+                          </a>
+                        ) : (
+                          <button disabled className="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg border border-gray-200 text-gray-300 cursor-not-allowed">
+                            <Mail size={16} />
+                            <span className="text-sm font-medium">Email</span>
+                          </button>
+                        )}
+                        
+                        {prof.phone ? (
+                          <a 
+                            href={`tel:${prof.phone}`}
+                            className="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-white transition-colors" 
+                            style={{ backgroundColor: PRIMARY_COLOR }}
+                          >
+                            <Phone size={16} />
+                            <span className="text-sm font-medium">Call</span>
+                          </a>
+                        ) : (
+                          <button disabled className="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg bg-gray-300 text-white cursor-not-allowed">
+                            <Phone size={16} />
+                            <span className="text-sm font-medium">Call</span>
+                          </button>
                         )}
                       </div>
                     </div>
-                  )}
-
-                  {/* Actions */}
-                  <div className="mt-auto w-full grid grid-cols-2 gap-3 pt-4 border-t border-slate-50">
-                    {prof.email ? (
-                      <a
-                        href={`mailto:${prof.email}`}
-                        className="flex items-center justify-center gap-2 px-4 py-2.5 bg-sky-50 text-sky-600 rounded-xl font-bold text-sm hover:bg-sky-100 transition-colors"
-                      >
-                        <Mail className="w-4 h-4" /> Email
-                      </a>
-                    ) : (
-                      <button disabled className="flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-50 text-slate-300 rounded-xl font-bold text-sm cursor-not-allowed">
-                        <Mail className="w-4 h-4" /> Email
-                      </button>
-                    )}
-                    
-                    {prof.phone ? (
-                      <a
-                        href={`tel:${prof.phone}`}
-                        className="flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-200 text-slate-600 rounded-xl font-bold text-sm hover:bg-slate-50 hover:text-slate-900 transition-colors"
-                      >
-                        <Phone className="w-4 h-4" /> Call
-                      </a>
-                    ) : (
-                      <button disabled className="flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-100 text-slate-300 rounded-xl font-bold text-sm cursor-not-allowed">
-                        <Phone className="w-4 h-4" /> Call
-                      </button>
-                    )}
                   </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="bg-white rounded-[2rem] border border-dashed border-sky-200 p-16 text-center">
-            <div className="mx-auto h-20 w-20 text-sky-200 mb-6 bg-sky-50 rounded-full flex items-center justify-center">
-              <GraduationCap size={40} />
+                )
+              })}
             </div>
-            <h3 className="text-2xl font-bold text-slate-900 mb-2">No faculty found</h3>
-            <p className="text-slate-500 mb-8 max-w-md mx-auto">
-              We couldn't find any faculty members matching your search. Try different keywords or clear filters.
-            </p>
-            <button 
-              onClick={clearFilters}
-              className="px-6 py-3 bg-sky-500 text-white font-bold rounded-xl hover:bg-sky-600 transition-colors shadow-lg shadow-sky-200"
-            >
-              Show All Faculty
-            </button>
+            
+            {/* Load More Button */}
+            {hasMore && (
+              <div className="flex justify-center mt-8">
+                <button
+                  onClick={loadMore}
+                  disabled={loadingMore}
+                  className="px-8 py-3 rounded-lg font-medium text-white transition-all duration-300 flex items-center gap-2"
+                  style={{ backgroundColor: PRIMARY_COLOR }}
+                >
+                  {loadingMore ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin" />
+                      Loading...
+                    </>
+                  ) : (
+                    <>
+                      Load More
+                      <span className="text-xs ml-1">({allFaculty.length - displayCount} remaining)</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="text-center py-12 bg-white rounded-lg shadow">
+            <p className="text-gray-500 text-lg">No faculty found matching your filters</p>
           </div>
         )}
       </div>

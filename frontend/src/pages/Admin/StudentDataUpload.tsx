@@ -2,8 +2,9 @@ import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../App'
 import api from '../../services/api'
+import AdminLayout from '../../components/AdminLayout'
 import Card from '../../components/Card'
-import { Upload, ChevronLeft, Loader2, AlertCircle, CheckCircle } from 'lucide-react'
+import { Upload, FileText, Loader2, AlertCircle, CheckCircle, ChevronLeft, Download, X } from 'lucide-react'
 import Papa from 'papaparse'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -87,7 +88,7 @@ function StudentDataUpload() {
       setPreview(rows)
       setStatus({
         type: 'idle',
-        message: `File validated. ${rows.length} preview rows shown.`
+        message: `File validated successfully`
       })
     } catch (error) {
       setStatus({
@@ -145,100 +146,49 @@ function StudentDataUpload() {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-bg">
-      <header className="bg-primary text-white py-4 px-6">
-        <div className="max-w-7xl mx-auto flex items-center gap-3">
-          <button
-            onClick={() => navigate('/admin/dashboard')}
-            className="flex items-center gap-2 text-white/80 hover:text-white"
-          >
-            <ChevronLeft className="w-5 h-5" />
-            Back
-          </button>
-          <h1 className="text-lg font-semibold">Student Data Upload</h1>
-        </div>
-      </header>
-
-      <main className="max-w-4xl mx-auto px-4 py-8">
+    <AdminLayout>
+      <div className="max-w-7xl mx-auto px-6 py-8">
         <Card>
-          <h2 className="text-xl font-semibold mb-6">Upload Student Master Dataset</h2>
-
-          <div className="mb-6">
-            <label className="block text-sm font-medium text-gray-700 mb-3">
-              Select File (CSV, XLSX, JSON)
-            </label>
-            <div
-              className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer hover:border-primary transition"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Upload className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-              <p className="text-gray-600">
-                {file ? file.name : 'Click to select or drag and drop'}
-              </p>
-              <p className="text-xs text-gray-500 mt-2">
-                Supports: CSV, XLSX, XLS, SVS, JSON
-              </p>
-            </div>
-            <input
-              ref={fileInputRef}
-              type="file"
-              onChange={(e) => handleFileSelect(e.target.files?.[0] || null)}
-              accept=".csv,.xlsx,.xls,.svs,.json"
-              className="hidden"
-            />
-          </div>
-
-          {preview.length > 0 && (
-            <div className="mb-6">
-              <h3 className="font-medium text-gray-900 mb-3">
-                Preview ({preview.length} rows)
-              </h3>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b bg-gray-50">
-                      <th className="px-4 py-2 text-left">Registration</th>
-                      <th className="px-4 py-2 text-left">Name</th>
-                      <th className="px-4 py-2 text-left">Department</th>
-                      <th className="px-4 py-2 text-left">Passout Year</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {preview.map((row, idx) => (
-                      <tr key={idx} className="border-b hover:bg-gray-50">
-                        <td className="px-4 py-2">{row.registration_number}</td>
-                        <td className="px-4 py-2">{row.name}</td>
-                        <td className="px-4 py-2">{row.department}</td>
-                        <td className="px-4 py-2">{row.passout_year}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          {/* Header Section */}
+          <div className="flex justify-between items-center mb-6">
+            <div className="flex items-center gap-3">
+               <button
+                onClick={() => navigate('/admin/dashboard')}
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors text-gray-600"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900">Import Student Data</h3>
+                <p className="text-sm text-gray-500">Bulk upload student records via CSV or JSON</p>
               </div>
             </div>
-          )}
+          </div>
 
-          {status.type !== 'idle' && (
-            <div
-              className={`mb-6 p-4 rounded-lg flex items-start gap-3 ${
-                status.type === 'success'
-                  ? 'bg-green-50 border border-green-200'
-                  : status.type === 'error'
-                  ? 'bg-red-50 border border-red-200'
-                  : 'bg-blue-50 border border-blue-200'
-              }`}
-            >
+          {/* Status Messages - Styled like Notices */}
+          {status.type !== 'idle' && status.message && (
+             <div className={`mb-6 p-4 border rounded-lg flex items-start gap-3 ${
+                status.type === 'success' ? 'bg-green-50 border-green-200' :
+                status.type === 'error' ? 'bg-red-50 border-red-200' :
+                'bg-blue-50 border-blue-200'
+             }`}>
               {status.type === 'success' ? (
-                <CheckCircle className="w-5 h-5 text-success flex-shrink-0 mt-0.5" />
+                <CheckCircle className="w-5 h-5 text-green-600 mt-0.5" />
               ) : status.type === 'error' ? (
-                <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+                <AlertCircle className="w-5 h-5 text-red-600 mt-0.5" />
               ) : (
-                <Loader2 className="w-5 h-5 text-blue-500 animate-spin flex-shrink-0 mt-0.5" />
+                <Loader2 className="w-5 h-5 text-blue-600 animate-spin mt-0.5" />
               )}
+              
               <div>
-                <p className="font-medium text-gray-900">{status.message}</p>
-                {status.details?.errors && status.details.errors.length > 0 && (
-                  <div className="mt-2 text-sm text-gray-700">
+                <h4 className={`font-medium ${
+                  status.type === 'success' ? 'text-green-900' :
+                  status.type === 'error' ? 'text-red-900' : 'text-blue-900'
+                }`}>
+                  {status.message}
+                </h4>
+                {status.details?.errors && (
+                  <div className="mt-2 text-sm text-gray-600 space-y-1">
                     {status.details.errors.slice(0, 3).map((err: string, idx: number) => (
                       <p key={idx}>• {err}</p>
                     ))}
@@ -248,55 +198,132 @@ function StudentDataUpload() {
                   </div>
                 )}
               </div>
-            </div>
+             </div>
           )}
 
-          <div className="mb-6">
-            <label className="flex items-center gap-2">
+          {/* Main Upload Form */}
+          <div className="space-y-6">
+            {/* File Drop Zone */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">Dataset File</label>
+              <div 
+                onClick={() => fileInputRef.current?.click()}
+                className={`
+                  relative border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all
+                  ${file 
+                    ? 'border-primary/50 bg-primary/5' 
+                    : 'border-gray-300 hover:border-primary hover:bg-gray-50'
+                  }
+                `}
+              >
+                <div className="flex flex-col items-center justify-center gap-3">
+                  <div className={`p-3 rounded-full ${file ? 'bg-white text-primary shadow-sm' : 'bg-gray-100 text-gray-400'}`}>
+                    {file ? <FileText className="w-8 h-8" /> : <Upload className="w-8 h-8" />}
+                  </div>
+                  <div>
+                    <p className="font-medium text-gray-900">
+                      {file ? file.name : 'Click to upload or drag and drop'}
+                    </p>
+                    <p className="text-sm text-gray-500 mt-1">
+                      {file 
+                        ? `${(file.size / 1024).toFixed(2)} KB` 
+                        : 'CSV, XLSX, or JSON files supported'
+                      }
+                    </p>
+                  </div>
+                </div>
+                {file && (
+                  <button 
+                    onClick={(e) => { e.stopPropagation(); setFile(null); setPreview([]); }}
+                    className="absolute top-4 right-4 p-1 hover:bg-white rounded-full hover:shadow-sm text-gray-400 hover:text-red-500 transition-colors"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
               <input
-                type="checkbox"
-                checked={overwrite}
-                onChange={(e) => setOverwrite(e.target.checked)}
-                disabled={loading}
-                className="rounded"
+                ref={fileInputRef}
+                type="file"
+                className="hidden"
+                accept=".csv,.xlsx,.xls,.svs,.json"
+                onChange={(e) => handleFileSelect(e.target.files?.[0] || null)}
               />
-              <span className="text-sm text-gray-700">
-                Overwrite existing student records
-              </span>
-            </label>
-            <p className="text-xs text-gray-500 mt-1">
-              If unchecked, new records will be appended (duplicates skipped)
-            </p>
-          </div>
+            </div>
 
-          <div className="flex gap-3">
-            <button
-              onClick={handleUpload}
-              disabled={!file || loading}
-              className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Uploading...
-                </>
-              ) : (
-                <>
-                  <Upload className="w-4 h-4" />
-                  Upload File
-                </>
-              )}
-            </button>
-            <button
-              onClick={() => navigate('/admin/dashboard')}
-              className="btn-outline"
-            >
-              Cancel
-            </button>
+            {/* Preview Section */}
+            {preview.length > 0 && (
+              <div className="border border-gray-200 rounded-lg overflow-hidden">
+                <div className="bg-gray-50 px-4 py-3 border-b border-gray-200 flex justify-between items-center">
+                  <h4 className="font-medium text-gray-700 text-sm flex items-center gap-2">
+                    <FileText className="w-4 h-4" />
+                    Data Preview
+                  </h4>
+                  <span className="text-xs text-gray-500">First 10 rows</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-left">
+                    <thead className="bg-white text-gray-500">
+                      <tr>
+                        <th className="px-4 py-3 font-medium">Registration</th>
+                        <th className="px-4 py-3 font-medium">Name</th>
+                        <th className="px-4 py-3 font-medium">Department</th>
+                        <th className="px-4 py-3 font-medium">Year</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {preview.map((row, idx) => (
+                        <tr key={idx} className="hover:bg-gray-50/50">
+                          <td className="px-4 py-2 text-gray-900 font-medium">{row.registration_number}</td>
+                          <td className="px-4 py-2 text-gray-600">{row.name}</td>
+                          <td className="px-4 py-2 text-gray-600">{row.department}</td>
+                          <td className="px-4 py-2 text-gray-600">{row.passout_year}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Options & Actions */}
+            <div className="bg-gray-50 rounded-lg p-4 border border-gray-200 space-y-4">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={overwrite}
+                  onChange={(e) => setOverwrite(e.target.checked)}
+                  disabled={loading}
+                  className="mt-1 w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary"
+                />
+                <div>
+                  <span className="text-sm font-medium text-gray-900">Overwrite existing records</span>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    If unchecked, duplicate registration numbers will be skipped.
+                  </p>
+                </div>
+              </label>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  onClick={handleUpload}
+                  disabled={!file || loading || status.type === 'error'}
+                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                  {loading ? 'Processing...' : 'Start Import'}
+                </button>
+                <button
+                  onClick={() => navigate('/admin/dashboard')}
+                  className="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors shadow-sm"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
           </div>
         </Card>
-      </main>
-    </div>
+      </div>
+    </AdminLayout>
   )
 }
 

@@ -29,7 +29,7 @@ export default function AlumniAccounts() {
 
   const fetchAlumni = async () => {
     try {
-      const res = await api.get('/api/admin/users')
+      const res = await api.get('/api/admin/alumni')
       setAlumni(res.data)
     } catch (error) {
       console.error('Failed to fetch alumni:', error)

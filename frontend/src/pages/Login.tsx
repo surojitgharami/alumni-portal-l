@@ -116,7 +116,7 @@ function Login() {
                 label="Email Address"
                 name="email"
                 type="email"
-                placeholder="name@example.com"
+                placeholder="enter your mail"
                 value={form.email}
                 onChange={handleChange}
                 required

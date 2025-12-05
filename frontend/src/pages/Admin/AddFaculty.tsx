@@ -1,15 +1,19 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Loader2, ArrowLeft, Copy, Check } from 'lucide-react'
+import { 
+  Loader2, ArrowLeft, User, Mail, Phone, 
+  Building2, CheckCircle, AlertCircle, Lock, 
+  Copy, Check, GraduationCap, Briefcase 
+} from 'lucide-react'
 import AdminLayout from '../../components/AdminLayout'
 import api from '../../services/api'
-import Card from '../../components/Card'
 
 interface FacultyForm {
   name: string
   email: string
   department: string
   phone: string
+  registration_number: string
 }
 
 export default function AddFaculty() {
@@ -19,11 +23,14 @@ export default function AddFaculty() {
   const [success, setSuccess] = useState(false)
   const [tempPassword, setTempPassword] = useState('')
   const [copied, setCopied] = useState(false)
+  const [createdFaculty, setCreatedFaculty] = useState<FacultyForm | null>(null)
+  
   const [form, setForm] = useState<FacultyForm>({
     name: '',
     email: '',
     department: '',
-    phone: ''
+    phone: '',
+    registration_number: ''
   })
 
   const departments = [
@@ -60,8 +67,7 @@ export default function AddFaculty() {
     setLoading(true)
 
     try {
-      // Validate form
-      if (!form.name || !form.email || !form.department || !form.phone) {
+      if (!form.name || !form.email || !form.department || !form.phone || !form.registration_number) {
         throw new Error('All fields are required')
       }
 
@@ -69,14 +75,15 @@ export default function AddFaculty() {
         name: form.name,
         email: form.email,
         department: form.department,
-        phone: form.phone
+        phone: form.phone,
+        registration_number: form.registration_number
       })
 
+      setCreatedFaculty(form)
       setTempPassword(response.data.temp_password)
       setSuccess(true)
-      setForm({ name: '', email: '', department: '', phone: '' })
+      setForm({ name: '', email: '', department: '', phone: '', registration_number: '' })
 
-      // Auto-navigate after 30 seconds (gives admin time to copy password)
       setTimeout(() => {
         navigate('/admin/dashboard')
       }, 30000)
@@ -89,146 +96,231 @@ export default function AddFaculty() {
 
   return (
     <AdminLayout>
-      <div className="max-w-2xl mx-auto px-4 py-8">
-        <button
-          onClick={() => navigate('/admin/dashboard')}
-          className="flex items-center gap-2 text-primary hover:text-primary-dark mb-6"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Dashboard
-        </button>
-
-        <Card>
-          <h1 className="text-2xl font-bold text-gray-900 mb-6">Add New Faculty Member</h1>
+      <div className="min-h-screen bg-sky-50 font-sans p-6 md:p-8">
+        <div className="max-w-4xl mx-auto">
+          {/* Header */}
+          <div className="flex items-center gap-4 mb-8">
+            <button
+              onClick={() => navigate('/admin/dashboard')}
+              className="p-2 bg-white border border-sky-100 rounded-xl text-slate-500 hover:text-sky-600 hover:shadow-md transition-all"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900">Add Faculty Member</h1>
+              <p className="text-slate-500 text-sm">Create a new teaching staff profile manually</p>
+            </div>
+          </div>
 
           {success ? (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-6 mb-6">
-              <h2 className="text-lg font-semibold text-green-900 mb-4">Faculty Added Successfully!</h2>
-              <div className="space-y-3">
-                <div>
-                  <p className="text-sm text-green-700">Name: <span className="font-semibold">{form.name}</span></p>
+            <div className="bg-white rounded-[2rem] p-8 md:p-10 shadow-xl shadow-emerald-100 border border-emerald-100 animate-in fade-in zoom-in duration-300">
+              <div className="flex flex-col items-center text-center mb-8">
+                <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mb-4">
+                  <CheckCircle className="w-8 h-8 text-emerald-600" />
                 </div>
-                <div>
-                  <p className="text-sm text-green-700">Email: <span className="font-semibold">{form.email}</span></p>
-                </div>
-                <div>
-                  <p className="text-sm text-green-700 mb-2">Temporary Password:</p>
-                  <div className="flex gap-2">
-                    <div className="flex-1 bg-white p-3 rounded border border-green-300 font-mono text-sm break-all">
-                      {tempPassword}
+                <h2 className="text-2xl font-bold text-emerald-900">Faculty Added Successfully!</h2>
+                <p className="text-emerald-600 mt-2">The new faculty member has been registered in the system.</p>
+              </div>
+
+              <div className="bg-emerald-50/50 rounded-2xl p-6 border border-emerald-100 mb-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-white p-2 rounded-lg text-emerald-600 shadow-sm"><User size={18} /></div>
+                    <div>
+                      <p className="text-xs text-emerald-600 font-bold uppercase">Name</p>
+                      <p className="text-slate-900 font-medium">{createdFaculty?.name}</p>
                     </div>
-                    <button
-                      onClick={copyToClipboard}
-                      className="px-4 py-3 bg-green-600 text-white rounded hover:bg-green-700 transition-colors flex items-center gap-2"
-                    >
-                      {copied ? (
-                        <>
-                          <Check className="w-4 h-4" />
-                          Copied!
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-4 h-4" />
-                          Copy
-                        </>
-                      )}
-                    </button>
                   </div>
-                  <p className="text-xs text-green-600 mt-2">Share this password with the faculty member. They should change it on first login.</p>
+                  <div className="flex items-center gap-3">
+                    <div className="bg-white p-2 rounded-lg text-emerald-600 shadow-sm"><Mail size={18} /></div>
+                    <div>
+                      <p className="text-xs text-emerald-600 font-bold uppercase">Email</p>
+                      <p className="text-slate-900 font-medium">{createdFaculty?.email}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="bg-white p-2 rounded-lg text-emerald-600 shadow-sm"><Building2 size={18} /></div>
+                    <div>
+                      <p className="text-xs text-emerald-600 font-bold uppercase">Department</p>
+                      <p className="text-slate-900 font-medium">{createdFaculty?.department}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="bg-white p-2 rounded-lg text-emerald-600 shadow-sm"><GraduationCap size={18} /></div>
+                    <div>
+                      <p className="text-xs text-emerald-600 font-bold uppercase">Reg. Number</p>
+                      <p className="text-slate-900 font-medium">{createdFaculty?.registration_number}</p>
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-                <p className="text-sm text-blue-900"><strong>Auto-redirecting in 30 seconds...</strong> Use this time to copy and securely share the password with the faculty member.</p>
+
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 mb-8 flex flex-col items-center md:items-start gap-4">
+                <div className="flex items-center gap-4 w-full">
+                  <div className="bg-amber-100 p-3 rounded-xl text-amber-600 hidden md:block">
+                    <Lock className="w-6 h-6" />
+                  </div>
+                  <div className="flex-1 text-center md:text-left">
+                    <h3 className="text-amber-900 font-bold mb-1">Temporary Password Generated</h3>
+                    <p className="text-amber-700 text-sm">Share this securely. The user should change it upon first login.</p>
+                  </div>
+                </div>
+                
+                <div className="w-full flex items-center gap-2">
+                  <div className="flex-1 bg-white px-4 py-3 rounded-xl border border-amber-200 shadow-sm">
+                    <code className="text-lg font-mono font-bold text-amber-900 tracking-wider break-all">{tempPassword}</code>
+                  </div>
+                  <button
+                    onClick={copyToClipboard}
+                    className="p-3 bg-amber-100 text-amber-700 rounded-xl hover:bg-amber-200 transition-colors shadow-sm"
+                    title="Copy Password"
+                  >
+                    {copied ? <Check className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="text-center">
+                <p className="text-sm text-slate-400 animate-pulse">Redirecting to dashboard in 30 seconds...</p>
+                <button 
+                  onClick={() => navigate('/admin/dashboard')}
+                  className="mt-4 text-sky-600 font-medium hover:underline text-sm"
+                >
+                  Return to Dashboard Now
+                </button>
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {error && (
-                <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-800 text-sm">
-                  {error}
-                </div>
-              )}
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Full Name *
-                </label>
-                <input
-                  type="text"
-                  name="name"
-                  value={form.name}
-                  onChange={handleChange}
-                  placeholder="Dr. John Smith"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Email Address *
-                </label>
-                <input
-                  type="email"
-                  name="email"
-                  value={form.email}
-                  onChange={handleChange}
-                  placeholder="john@college.edu"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Department *
-                </label>
-                <select
-                  name="department"
-                  value={form.department}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
-                  required
-                >
-                  <option value="">Select Department</option>
-                  {departments.map(dept => (
-                    <option key={dept} value={dept}>{dept}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Phone Number *
-                </label>
-                <input
-                  type="tel"
-                  name="phone"
-                  value={form.phone}
-                  onChange={handleChange}
-                  placeholder="+91 XXXXX XXXXX"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
-                  required
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full btn-primary flex items-center justify-center gap-2"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Creating Faculty...
-                  </>
-                ) : (
-                  'Add Faculty Member'
+            <div className="bg-white rounded-[2rem] shadow-xl shadow-sky-100/50 border border-sky-100 overflow-hidden">
+              <form onSubmit={handleSubmit} className="divide-y divide-sky-100">
+                {error && (
+                  <div className="p-6 bg-red-50 border-b border-red-100 flex items-center gap-3 text-red-700">
+                    <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                    <p className="text-sm font-medium">{error}</p>
+                  </div>
                 )}
-              </button>
-            </form>
+
+                {/* Section 1: Professional Details */}
+                <div className="p-8">
+                  <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
+                    <Briefcase className="w-5 h-5 text-sky-500" />
+                    Professional Information
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-semibold text-slate-700 mb-2">Full Name <span className="text-red-500">*</span></label>
+                      <div className="relative">
+                        <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                        <input
+                          type="text"
+                          name="name"
+                          value={form.name}
+                          onChange={handleChange}
+                          placeholder="Dr. John Smith"
+                          className="w-full pl-12 pr-4 py-3 bg-sky-50 border border-sky-100 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-all outline-none"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 mb-2">Registration ID <span className="text-red-500">*</span></label>
+                      <input
+                        type="text"
+                        name="registration_number"
+                        value={form.registration_number}
+                        onChange={handleChange}
+                        placeholder="FAC-202X-001"
+                        className="w-full px-4 py-3 bg-sky-50 border border-sky-100 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-all outline-none"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 mb-2">Department <span className="text-red-500">*</span></label>
+                      <div className="relative">
+                        <select
+                          name="department"
+                          value={form.department}
+                          onChange={handleChange}
+                          className="w-full px-4 py-3 bg-sky-50 border border-sky-100 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-all outline-none appearance-none"
+                          required
+                        >
+                          <option value="">Select Department</option>
+                          {departments.map(dept => (
+                            <option key={dept} value={dept}>{dept}</option>
+                          ))}
+                        </select>
+                        <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section 2: Contact Details */}
+                <div className="p-8">
+                  <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
+                    <Mail className="w-5 h-5 text-sky-500" />
+                    Contact & Login Details
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 mb-2">Email Address <span className="text-red-500">*</span></label>
+                      <div className="relative">
+                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                        <input
+                          type="email"
+                          name="email"
+                          value={form.email}
+                          onChange={handleChange}
+                          placeholder="john.doe@college.edu"
+                          className="w-full pl-12 pr-4 py-3 bg-sky-50 border border-sky-100 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-all outline-none"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 mb-2">Phone Number <span className="text-red-500">*</span></label>
+                      <div className="relative">
+                        <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                        <input
+                          type="tel"
+                          name="phone"
+                          value={form.phone}
+                          onChange={handleChange}
+                          placeholder="+91 98765 43210"
+                          className="w-full pl-12 pr-4 py-3 bg-sky-50 border border-sky-100 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-all outline-none"
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer Action */}
+                <div className="p-8 bg-sky-50/30 flex items-center justify-end gap-4">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/admin/dashboard')}
+                    className="px-6 py-3 font-semibold text-slate-600 hover:text-slate-800 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="px-8 py-3 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-xl shadow-lg shadow-sky-200 hover:shadow-sky-300 transition-all transform hover:-translate-y-0.5 flex items-center gap-2"
+                  >
+                    {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Create Faculty Account'}
+                  </button>
+                </div>
+              </form>
+            </div>
           )}
-        </Card>
+        </div>
       </div>
     </AdminLayout>
   )

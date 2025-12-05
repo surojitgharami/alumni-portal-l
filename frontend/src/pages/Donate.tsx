@@ -92,7 +92,7 @@ export default function Donate() {
       setLoading(true)
 
       const response = await api.post('/api/payments/create-order', {
-        amount: parseInt(amount) * 100,
+        amount: parseInt(amount),
         purpose: 'donation',
         metadata: { donation_purpose: selectedPurpose }
       })

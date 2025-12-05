@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Users, Briefcase, Calendar, ArrowRight, CheckCircle, ChevronLeft, ChevronRight, MapPin, MessageSquare, ExternalLink } from 'lucide-react'
 import { motion, useScroll, useTransform } from 'framer-motion'
@@ -36,17 +36,14 @@ function Landing() {
   const [galleryImages, setGalleryImages] = useState<string[]>([])
   const [heroImage, setHeroImage] = useState<string | null>(null)
   const [heroTitle, setHeroTitle] = useState('MAKAUT Alumni Portal')
-  const [heroSubtitle, setHeroSubtitle] = useState('Connect with fellow graduates, discover career opportunities, and stay engaged with your alma mater through our exclusive alumni portal.')
+  const [heroSubtitle, setHeroSubtitle] = useState('Where Legacy Meets Innovation')
   const [heroCTA, setHeroCTA] = useState('Get Started')
   const [announcementsImage, setAnnouncementsImage] = useState<string | null>(null)
   const [announcementsTitle, setAnnouncementsTitle] = useState<string>('')
   const [announcementsDate, setAnnouncementsDate] = useState<string>('')
   
-  // Removed News states here
-  
   const [eventsImage, setEventsImage] = useState<string | null>(null)
   const [eventsTitle, setEventsTitle] = useState<string>('')
-  const [eventsDate, setEventsDate] = useState<string>('')
   const [aboutTitle, setAboutTitle] = useState('About Our Alumni Association')
   const [aboutDesc, setAboutDesc] = useState('Our alumni network represents thousands of successful graduates making an impact across industries. We\'re dedicated to fostering lifelong connections and supporting career growth.')
   const [stat1, setStat1] = useState({ num: '5000+', text: 'Active Alumni Members Worldwide' })
@@ -61,13 +58,17 @@ function Landing() {
   const fetchData = async () => {
     try {
       const cacheTimestamp = `t=${Date.now()}`
-      const eventsRes = await api.get('/api/events').catch(() => ({ data: [] }))
+      
+      // --- API CONNECTIONS ---
+      // 1. Fetching Announcements directly from the endpoint used in Admin
       const announcementsRes = await api.get('/api/announcements').catch(() => ({ data: [] }))
+
+      
+      const eventsRes = await api.get('/api/events').catch(() => ({ data: [] }))
       const galleryRes = await api.get(`/api/admin/content/gallery?${cacheTimestamp}`).catch(() => ({ data: { images: [] } }))
       const homepageRes = await api.get(`/api/admin/content/homepage?${cacheTimestamp}`).catch(() => ({ data: {} }))
-      const annRes = await api.get(`/api/admin/content/sections/announcements?${cacheTimestamp}`).catch(() => ({ data: {} }))
-      // Removed News API call
-      const evtsRes = await api.get(`/api/admin/content/sections/events?${cacheTimestamp}`).catch(() => ({ data: {} }))
+      const annSectionRes = await api.get(`/api/admin/content/sections/announcements?${cacheTimestamp}`).catch(() => ({ data: {} }))
+      const evtsSectionRes = await api.get(`/api/admin/content/sections/events?${cacheTimestamp}`).catch(() => ({ data: {} }))
       const aboutSectionRes = await api.get(`/api/admin/content/sections/aboutsection?${cacheTimestamp}`).catch(() => ({ data: {} }))
       
       const eventsList = Array.isArray(eventsRes.data) ? eventsRes.data : []
@@ -75,7 +76,8 @@ function Landing() {
       const images = Array.isArray(galleryRes.data.images) ? galleryRes.data.images : []
       
       setUpcomingEvents(eventsList.slice(0, 3))
-      setAnnouncements(announcementsList.slice(0, 3))
+      setAnnouncements(announcementsList.slice(0, 3)) // Take the latest 3 announcements
+      
       setGalleryImages(images.length > 0 ? images : [
         'https://images.unsplash.com/photo-1552664730-d307ca884978?w=800&h=400&fit=crop',
         'https://images.unsplash.com/photo-1517457373614-b7152f800fd1?w=800&h=400&fit=crop',
@@ -88,15 +90,12 @@ function Landing() {
       setHeroSubtitle(homepageRes.data.subtitle || 'Connect with fellow graduates, discover career opportunities, and stay engaged with your alma mater through our exclusive alumni portal.')
       setHeroCTA(homepageRes.data.cta_text || 'Get Started')
       
-      setAnnouncementsImage(annRes.data.image || null)
-      setAnnouncementsTitle(annRes.data.title || 'Quick Announcements')
-      setAnnouncementsDate(annRes.data.date || '')
+      setAnnouncementsImage(annSectionRes.data.image || null)
+      setAnnouncementsTitle(annSectionRes.data.title || 'Quick Announcements')
+      setAnnouncementsDate(annSectionRes.data.date || '')
       
-      // Removed News state setters
-      
-      setEventsImage(evtsRes.data.image || null)
-      setEventsTitle(evtsRes.data.title || 'Upcoming Events')
-      setEventsDate(evtsRes.data.date || '')
+      setEventsImage(evtsSectionRes.data.image || null)
+      setEventsTitle(evtsSectionRes.data.title || 'Upcoming Events')
       
       setAboutTitle(aboutSectionRes.data.title || 'About Our Alumni Association')
       setAboutDesc(aboutSectionRes.data.description || 'Our alumni network represents thousands of successful graduates making an impact across industries. We\'re dedicated to fostering lifelong connections and supporting career growth.')
@@ -144,8 +143,6 @@ function Landing() {
     'Department-wise networking',
     'Professional community'
   ]
-
-  // Removed News array constant
 
   const nextSlide = () => {
     setCurrentSlide((prev) => (prev + 1) % galleryImages.length)
@@ -246,7 +243,6 @@ function Landing() {
               backgroundImage: `url('${heroImage || '/college.jpg'}')`,
             }}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-sky-900/90 via-sky-800/50 to-sky-900/30"></div>
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full text-center">
@@ -266,7 +262,7 @@ function Landing() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2, duration: 0.8 }}
-              className="text-xl md:text-2xl text-sky-100 leading-relaxed font-light"
+              className="text-xl md:text-2xl text-sky-100 leading-relaxed font-light drop-shadow-md"
             >
               {heroSubtitle}
             </motion.p>
@@ -431,11 +427,10 @@ function Landing() {
         </div>
       </section>
 
-      {/* Announcements ONLY (News Removed) */}
+      {/* Announcements Section */}
       <section className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           
-          {/* Announcements */}
           <div>
             {announcementsImage && (
               <motion.div 
@@ -487,8 +482,6 @@ function Landing() {
               )}
             </motion.div>
           </div>
-          
-          {/* News Section Removed */}
 
         </div>
       </section>
